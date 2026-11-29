@@ -15,6 +15,8 @@ import streamlit as st
 
 import data_sources as ds
 import depth_map as dm
+import lake_anim
+import streamlit.components.v1 as components
 import folium
 from streamlit_folium import st_folium
 from lakes import DEFAULT_LAKE, LAKES, custom_lake
@@ -205,6 +207,10 @@ with _settings:
                          help="Try 'what if it stays dry' (e.g. 60%) or 'wet winter' (130%).")
     years = st.slider("Years of history to learn from", 5, 25, 15)
     show_members = st.checkbox("Show individual scenarios", value=False)
+    dock_ft = st.number_input("Dock rests on the bottom below (ft)",
+                              value=float(lake.get("dock_ground_ft", lake["normal_pool"] - 13)), step=0.5,
+                              help="For the animated lake on the main page: the floating dock sits on the "
+                                   "lakebed below this level and floats above it. Set it to your own dock.")
     st.markdown("**Display**")
     COMPACT = st.toggle("Compact layout (phones)", value=IS_PHONE,
                         help="Shorter charts and simpler toolbars. Turned on automatically on phones.")
@@ -399,6 +405,18 @@ def pager():
 # Tab 1: level & projection
 # ------------------------------------------------------------------------------------
 if page == "level":
+    # ---- animated lake: today's level, then each projected week ----
+    rain_by_week = {}
+    if not wx_fc.empty:
+        fut = wx_fc.loc[wx_fc.index >= TODAY, "precip"]
+        rain_by_week = {0: float(fut.iloc[:7].sum())}
+        if len(fut) >= 14:
+            rain_by_week[1] = float(fut.iloc[7:14].sum())
+    _guide = lambda d: float(guide_curve_series(pd.DatetimeIndex([d]), lake["guide_curve"]).iloc[0])
+    frames = lake_anim.build_frames(current, current_time, proj, _guide, rain_by_week)
+    components.html(lake_anim.lake_animation_html(lake, frames, compact=COMPACT, dock_ft=dock_ft),
+                    height=490 if COMPACT else 590, scrolling=False)
+
     with st.container(key="kpis"):
         c = st.columns(3)
         c[0].metric("Current level", f"{current:.2f} ft",
