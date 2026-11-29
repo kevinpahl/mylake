@@ -207,10 +207,6 @@ with _settings:
                          help="Try 'what if it stays dry' (e.g. 60%) or 'wet winter' (130%).")
     years = st.slider("Years of history to learn from", 5, 25, 15)
     show_members = st.checkbox("Show individual scenarios", value=False)
-    dock_ft = st.number_input("Dock rests on the bottom below (ft)",
-                              value=float(lake.get("dock_ground_ft", lake["normal_pool"] - 13)), step=0.5,
-                              help="For the animated lake on the main page: the floating dock sits on the "
-                                   "lakebed below this level and floats above it. Set it to your own dock.")
     st.markdown("**Display**")
     COMPACT = st.toggle("Compact layout (phones)", value=IS_PHONE,
                         help="Shorter charts and simpler toolbars. Turned on automatically on phones.")
@@ -414,6 +410,41 @@ if page == "level":
             rain_by_week[1] = float(fut.iloc[7:14].sum())
     _guide = lambda d: float(guide_curve_series(pd.DatetimeIndex([d]), lake["guide_curve"]).iloc[0])
     frames = lake_anim.build_frames(current, current_time, proj, _guide, rain_by_week)
+    # ---- "my dock" box: the level at which the user's own dock floats ----
+    _dock_default = float(lake.get("dock_ground_ft", lake["normal_pool"] - 13))
+    try:
+        _dock_default = float(st.query_params.get("dock", _dock_default))
+    except (TypeError, ValueError):
+        pass
+    dk1, dk2 = st.columns([1, 2], vertical_alignment="center")
+    dock_ft = dk1.number_input("🛟 My dock floats when the lake is at (ft)", value=_dock_default, step=0.5,
+                               format="%.1f", key=f"dock_{lake['short']}",
+                               help="The lake level at which your dock lifts off the bottom. Check the gauge "
+                                    "reading on a day it just started (or stopped) floating. Saved in the page "
+                                    "address, so bookmark the page to keep it.")
+    st.query_params["dock"] = f"{dock_ft:g}"
+    margin = current - dock_ft
+    if margin >= 0:
+        msg = f"✅ **Your dock is floating** — {margin:.1f} ft of water above its float level."
+    else:
+        msg = f"⛔ **Your dock is on the bottom** — the lake needs to rise {-margin:.1f} ft."
+    if proj is not None:
+        p50 = proj["p50"]
+        end = proj.index[-1]
+        if margin >= 0:
+            below = p50[p50 < dock_ft]
+            msg += (f" Projection: likely drops below around **{below.index[0]:%b %d}**." if len(below)
+                    else f" Projection: likely stays afloat through **{end:%b %d}**.")
+            if members is not None and not members.empty:
+                msg += f" Chance it touches bottom by then: **{(members.min(axis=0) < dock_ft).mean():.0%}**."
+        else:
+            above = p50[p50 >= dock_ft]
+            msg += (f" Projection: likely floats again around **{above.index[0]:%b %d}**." if len(above)
+                    else f" Projection: likely still aground on **{end:%b %d}**.")
+            if members is not None and not members.empty:
+                msg += f" Chance it floats by {end:%b %d}: **{(members.max(axis=0) >= dock_ft).mean():.0%}**."
+    dk2.markdown(msg)
+
     components.html(lake_anim.lake_animation_html(lake, frames, compact=COMPACT, dock_ft=dock_ft),
                     height=490 if COMPACT else 590, scrolling=False)
 
