@@ -24,7 +24,7 @@ LAKES = {
         "map_bbox": (-78.92, 36.32, -78.27, 36.82),
         "max_depth_ft": 100,        # approx. deepest point at normal pool (near the dam)
         "datum_offset_ft": 0.9,     # NGVD29 minus NAVD88 here (approx.; fine-tune in the app)
-        "dock_ground_ft": 287,      # animation: the floating dock sits on the bottom below this level
+        "dock_ground_ft": 290,      # animation: the floating dock sits on the bottom below this level
         "usgs_site": "02079490",
         "lat": 36.5989,
         "lon": -78.3017,
