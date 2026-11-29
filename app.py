@@ -442,7 +442,7 @@ if page == "level":
                     col.metric(f"In {d // 7} wks ({proj.index[d - 1]:%b %d})", f"{row['p50']:.1f} ft",
                                f"{row['p50'] - current:+.1f} ft · likely {rng}", delta_color="off")
     lookback = st.select_slider("Show history", ["90 days", "6 months", "1 year", "2 years", "5 years"],
-                                value="1 year")
+                                value="90 days")
     lb_days = {"90 days": 90, "6 months": 182, "1 year": 365, "2 years": 730, "5 years": 1826}[lookback]
     x0 = TODAY - pd.Timedelta(days=lb_days)
     x1 = TODAY + pd.Timedelta(days=horizon)
