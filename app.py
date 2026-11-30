@@ -410,6 +410,7 @@ if page == "level":
             rain_by_week[1] = float(fut.iloc[7:14].sum())
     _guide = lambda d: float(guide_curve_series(pd.DatetimeIndex([d]), lake["guide_curve"]).iloc[0])
     frames = lake_anim.build_frames(current, current_time, proj, _guide, rain_by_week)
+    series = lake_anim.build_series(level, proj, _guide, history_days=60)
     # ---- "my dock" box: the level at which the user's own dock floats ----
     _dock_default = float(lake.get("dock_ground_ft", lake["normal_pool"] - 13))
     try:
@@ -445,8 +446,8 @@ if page == "level":
                 msg += f" Chance it floats by {end:%b %d}: **{(members.max(axis=0) >= dock_ft).mean():.0%}**."
     dk2.markdown(msg)
 
-    components.html(lake_anim.lake_animation_html(lake, frames, compact=COMPACT, dock_ft=dock_ft),
-                    height=490 if COMPACT else 590, scrolling=False)
+    components.html(lake_anim.lake_animation_html(lake, frames, compact=COMPACT, dock_ft=dock_ft, series=series),
+                    height=690 if COMPACT else 565, scrolling=False)
 
     with st.container(key="kpis"):
         c = st.columns(3)
